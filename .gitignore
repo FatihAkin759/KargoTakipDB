@@ -1,0 +1,9 @@
+# Visual Studio / .NET build artifacts
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.mdf
+*.ldf
+packages/
