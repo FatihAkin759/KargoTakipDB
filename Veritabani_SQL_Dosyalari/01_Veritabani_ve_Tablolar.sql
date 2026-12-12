@@ -1,0 +1,102 @@
+CREATE DATABASE KargoTakipDB;
+GO
+
+USE KargoTakipDB;
+GO
+
+-- 1. Şubeler Tablosu
+CREATE TABLE Subeler (
+    SubeID INT PRIMARY KEY IDENTITY(1,1),
+    SubeKodu VARCHAR(15) NOT NULL UNIQUE,
+    SubeAdi NVARCHAR(80) NOT NULL,
+    Il NVARCHAR(40) NOT NULL,
+    Ilce NVARCHAR(50) NOT NULL,
+    Telefon VARCHAR(15) NOT NULL,
+    AktifMi BIT NOT NULL DEFAULT 1
+);
+GO
+
+-- 2. Araçlar Tablosu
+CREATE TABLE Araclar (
+    AracID INT PRIMARY KEY IDENTITY(1,1),
+    SubeID INT NOT NULL FOREIGN KEY REFERENCES Subeler(SubeID),
+    Plaka VARCHAR(15) NOT NULL UNIQUE,
+    AracTipi NVARCHAR(30) NOT NULL,
+    KapasiteKg DECIMAL(10,2) NOT NULL CHECK (KapasiteKg > 0),
+    ModelYili INT NOT NULL CHECK (ModelYili >= 2012)
+);
+GO
+
+-- 3. Kuryeler Tablosu
+CREATE TABLE Kuryeler (
+    KuryeID INT PRIMARY KEY IDENTITY(1,1),
+    SubeID INT NOT NULL FOREIGN KEY REFERENCES Subeler(SubeID),
+    AracID INT NULL FOREIGN KEY REFERENCES Araclar(AracID),
+    SicilNo VARCHAR(15) NOT NULL UNIQUE,
+    Ad NVARCHAR(50) NOT NULL,
+    Soyad NVARCHAR(50) NOT NULL,
+    Telefon VARCHAR(15) NOT NULL,
+    Maas DECIMAL(10,2) NOT NULL CHECK (Maas > 0),
+    IseGirisTarihi DATE NOT NULL
+);
+GO
+
+-- 4. Müşteriler Tablosu
+CREATE TABLE Musteriler (
+    MusteriID INT PRIMARY KEY IDENTITY(1,1),
+    Ad NVARCHAR(50) NOT NULL,
+    Soyad NVARCHAR(50) NOT NULL,
+    MusteriTipi NVARCHAR(20) NOT NULL,
+    Eposta NVARCHAR(100) NOT NULL UNIQUE,
+    Telefon VARCHAR(15) NOT NULL,
+    Il NVARCHAR(40) NOT NULL,
+    Adres NVARCHAR(200) NOT NULL,
+    KayitTarihi DATE NOT NULL DEFAULT GETDATE()
+);
+GO
+
+-- 5. Kargolar Tablosu
+CREATE TABLE Kargolar (
+    KargoID INT PRIMARY KEY IDENTITY(1,1),
+    TakipNo VARCHAR(20) NOT NULL UNIQUE,
+    GondericiID INT NOT NULL FOREIGN KEY REFERENCES Musteriler(MusteriID),
+    AliciID INT NOT NULL FOREIGN KEY REFERENCES Musteriler(MusteriID),
+    CikisSubeID INT NOT NULL FOREIGN KEY REFERENCES Subeler(SubeID),
+    VarisSubeID INT NOT NULL FOREIGN KEY REFERENCES Subeler(SubeID),
+    GonderiTipi NVARCHAR(30) NOT NULL,
+    AgirlikKg DECIMAL(8,2) NOT NULL CHECK (AgirlikKg > 0),
+    Desi DECIMAL(8,2) NOT NULL CHECK (Desi > 0),
+    MesafeKm INT NOT NULL CHECK (MesafeKm > 0),
+    GonderimTarihi DATETIME NOT NULL DEFAULT GETDATE(),
+    TahminiTeslimTarihi DATE NOT NULL,
+    TeslimTarihi DATETIME NULL,
+    GuncelDurum NVARCHAR(30) NOT NULL,
+    CONSTRAINT CK_FarkliMusteri CHECK (GondericiID <> AliciID)
+);
+GO
+
+-- 6. Kargo Hareketleri Tablosu
+CREATE TABLE KargoHareketleri (
+    HareketID INT PRIMARY KEY IDENTITY(1,1),
+    KargoID INT NOT NULL FOREIGN KEY REFERENCES Kargolar(KargoID),
+    SubeID INT NOT NULL FOREIGN KEY REFERENCES Subeler(SubeID),
+    KuryeID INT NULL FOREIGN KEY REFERENCES Kuryeler(KuryeID),
+    IslemDurumu NVARCHAR(40) NOT NULL,
+    IslemTarihi DATETIME NOT NULL DEFAULT GETDATE(),
+    Aciklama NVARCHAR(200) NULL
+);
+GO
+
+-- 7. Ödemeler Tablosu
+CREATE TABLE Odemeler (
+    OdemeID INT PRIMARY KEY IDENTITY(1,1),
+    KargoID INT NOT NULL UNIQUE FOREIGN KEY REFERENCES Kargolar(KargoID),
+    OdemeTuru NVARCHAR(30) NOT NULL,
+    OdemeYontemi NVARCHAR(25) NOT NULL,
+    TabanUcret DECIMAL(10,2) NOT NULL CHECK (TabanUcret >= 0),
+    IndirimTutari DECIMAL(10,2) NOT NULL DEFAULT 0,
+    KdvOrani DECIMAL(5,2) NOT NULL DEFAULT 20.00,
+    ToplamTutar DECIMAL(10,2) NOT NULL CHECK (ToplamTutar >= 0),
+    OdemeTarihi DATETIME NOT NULL DEFAULT GETDATE()
+);
+GO
